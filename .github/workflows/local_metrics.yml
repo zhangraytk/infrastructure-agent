@@ -16,6 +16,20 @@ jobs:
       - run: go test ./internal/localmetrics ./internal/agent -run 'TestLocalMetrics|TestVortexEventSender_QueueEvent' -count=1
       - run: go test ./test/core -run '^Test(System|Network|Storage)Sample$' -timeout 90s
       - run: go build -o "$env:RUNNER_TEMP/newrelic-infra.exe" ./cmd/newrelic-infra
+      - name: Checksum Windows agent
+        shell: pwsh
+        run: |
+          Set-Location $env:RUNNER_TEMP
+          $hash = (Get-FileHash newrelic-infra.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  newrelic-infra.exe" | Set-Content -Encoding ascii newrelic-infra.exe.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: newrelic-infra-windows-amd64
+          path: |
+            ${{ runner.temp }}/newrelic-infra.exe
+            ${{ runner.temp }}/newrelic-infra.exe.sha256
+          if-no-files-found: error
+          retention-days: 14
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
