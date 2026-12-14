@@ -44,10 +44,10 @@ import (
 	"github.com/newrelic/infrastructure-agent/internal/agent/debug"
 	"github.com/newrelic/infrastructure-agent/internal/agent/delta"
 	"github.com/newrelic/infrastructure-agent/internal/agent/id"
+	"github.com/newrelic/infrastructure-agent/internal/localmetrics"
 	"github.com/newrelic/infrastructure-agent/pkg/disk"
 	"github.com/newrelic/infrastructure-agent/pkg/entity"
 	"github.com/newrelic/infrastructure-agent/pkg/plugins/ids"
-	"github.com/newrelic/infrastructure-agent/internal/localmetrics"
 	"github.com/newrelic/infrastructure-agent/pkg/sample"
 
 	"github.com/newrelic/infrastructure-agent/pkg/backend/backoff"
