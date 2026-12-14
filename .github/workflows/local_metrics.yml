@@ -15,12 +15,11 @@ jobs:
           go-version-file: go.mod
       - name: Format check
         run: |
-          gofmt -w internal/localmetrics internal/agent/local_metrics_test.go pkg/config/config.go internal/agent/agent.go
-          git diff > /tmp/format.patch
-      - uses: actions/upload-artifact@v4
-        with:
-          name: format
-          path: /tmp/format.patch
+          gofmt -d internal/localmetrics internal/agent/local_metrics_test.go pkg/config/config.go internal/agent/agent.go > /tmp/format.patch
+          cat /tmp/format.patch
+          test ! -s /tmp/format.patch
+      - run: go test ./test/core -run '^Test(System|Network|Storage)Sample$' -timeout 90s
+      - run: go test ./pkg/config -run '^TestPublicFields'
       - run: go test -race ./internal/localmetrics
       - run: go test -race ./internal/agent -run 'TestLocalMetrics|TestVortexEventSender_QueueEvent'
       - run: go test ./internal/agent ./internal/localmetrics -run 'TestLocalMetrics' -bench 'Benchmark(LocalMetrics|Update|Offer)' -benchmem -count=3 -v
@@ -42,3 +41,11 @@ jobs:
             ip link set eth0 up
             python3 -u test/local_metrics_linux.py /tmp/newrelic-infra
           '
+      - run: cd /tmp && sha256sum newrelic-infra > newrelic-infra.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: newrelic-infra-linux-amd64
+          path: |
+            /tmp/newrelic-infra
+            /tmp/newrelic-infra.sha256
+          retention-days: 14

@@ -8,12 +8,17 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/newrelic/infrastructure-agent/pkg/config"
 )
 
 func TestServerAccess(t *testing.T) {
 	c := New()
-	if c.Serve(t.Context(), "0.0.0.0:18083", "") == nil {
+	if c.Serve(t.Context(), &config.Config{LocalMetricsAddress: "0.0.0.0:18083"}) == nil {
 		t.Fatal("missing LAN token accepted")
+	}
+	if c.Serve(t.Context(), &config.Config{StatusServerEnabled: true, StatusServerPort: 18083}) == nil {
+		t.Fatal("status port occupied")
 	}
 	file := t.TempDir() + "/token"
 	token := strings.Repeat("a", 32)
@@ -42,6 +47,23 @@ func TestServerAccess(t *testing.T) {
 		h.ServeHTTP(w, req)
 		if w.Code != tc.code || strings.Contains(w.Body.String(), "secret") {
 			t.Fatal(w.Code, w.Body.String())
+		}
+	}
+}
+
+func TestLocalMetricsConfigPrivate(t *testing.T) {
+	cfg := config.NewConfig()
+	if cfg.LocalMetricsEnabled {
+		t.Fatal("local metrics enabled by default")
+	}
+	cfg.LocalMetricsEnabled = true
+	fields, err := cfg.PublicFields()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key := range fields {
+		if strings.HasPrefix(key, "local_metrics_") {
+			t.Fatal("local configuration included in inventory", key)
 		}
 	}
 }

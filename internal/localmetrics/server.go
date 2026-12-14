@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/newrelic/infrastructure-agent/pkg/config"
 	"golang.org/x/net/netutil"
 )
 
@@ -38,7 +39,13 @@ func readToken(file string) (string, error) {
 	return token, nil
 }
 
-func (c *Cache) Serve(ctx context.Context, address, file string) error {
+func (c *Cache) Serve(ctx context.Context, cfg *config.Config) (err error) {
+	defer func() {
+		if recover() != nil {
+			err = errors.New("local metrics server stopped unexpectedly")
+		}
+	}()
+	address := cfg.LocalMetricsAddress
 	if address == "" {
 		address = "127.0.0.1:18083"
 	}
@@ -46,7 +53,14 @@ func (c *Cache) Serve(ctx context.Context, address, file string) error {
 	if err != nil || addr.Port() == 0 {
 		return errors.New("local metrics requires IP:port")
 	}
-	token, err := readToken(file)
+	// These servers may start later. Never take their configured port.
+	port := int(addr.Port())
+	if (cfg.StatusServerEnabled && port == cfg.StatusServerPort) ||
+		(cfg.HTTPServerEnabled && port == cfg.HTTPServerPort) ||
+		(cfg.TCPServerEnabled && port == cfg.TCPServerPort) {
+		return errors.New("local metrics port reserved by another agent server")
+	}
+	token, err := readToken(cfg.LocalMetricsTokenFile)
 	if err != nil {
 		return err
 	}
@@ -63,7 +77,13 @@ func (c *Cache) Serve(ctx context.Context, address, file string) error {
 func (c *Cache) serve(ctx context.Context, ln net.Listener, token string) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	srv := &http.Server{Handler: c.handler(token), ReadTimeout: 3 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 5 * time.Second, MaxHeaderBytes: 8192}
+	srv := &http.Server{
+		Handler:        c.handler(token),
+		ReadTimeout:    3 * time.Second,
+		WriteTimeout:   5 * time.Second,
+		IdleTimeout:    5 * time.Second,
+		MaxHeaderBytes: 8192,
+	}
 	go c.Run(ctx)
 	stop := context.AfterFunc(ctx, func() { _ = srv.Close() })
 	defer stop()

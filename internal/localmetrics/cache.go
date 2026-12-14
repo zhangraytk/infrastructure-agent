@@ -7,6 +7,7 @@ package localmetrics
 import (
 	"context"
 	"encoding/json"
+	"log"
 	"sync"
 	"time"
 )
@@ -54,6 +55,13 @@ func (c *Cache) Offer(data []byte) {
 }
 
 func (c *Cache) Run(ctx context.Context) {
+	// A failed local decoder must never terminate the agent. Existing
+	// snapshots will age out and producers will drop when the queue fills.
+	defer func() {
+		if recover() != nil {
+			log.Print("local metrics worker stopped unexpectedly")
+		}
+	}()
 	for {
 		select {
 		case <-ctx.Done():

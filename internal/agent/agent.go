@@ -485,7 +485,7 @@ func New(
 	if cfg.LocalMetricsEnabled {
 		ctx.localMetrics = localmetrics.New()
 		go func() {
-			if err := ctx.localMetrics.Serve(ctx.Ctx, cfg.LocalMetricsAddress, cfg.LocalMetricsTokenFile); err != nil {
+			if err := ctx.localMetrics.Serve(ctx.Ctx, cfg); err != nil {
 				alog.WithError(err).Warn("local metrics API unavailable")
 			}
 		}()
