@@ -47,6 +47,7 @@ import (
 	"github.com/newrelic/infrastructure-agent/pkg/disk"
 	"github.com/newrelic/infrastructure-agent/pkg/entity"
 	"github.com/newrelic/infrastructure-agent/pkg/plugins/ids"
+	"github.com/newrelic/infrastructure-agent/internal/localmetrics"
 	"github.com/newrelic/infrastructure-agent/pkg/sample"
 
 	"github.com/newrelic/infrastructure-agent/pkg/backend/backoff"
@@ -156,6 +157,7 @@ type context struct {
 	activeEntities        chan string              // Channel will be reported about the local/remote entities that are active
 	version               string
 	eventSender           eventSender
+	localMetrics          *localmetrics.Cache
 
 	servicePidLock     *sync.RWMutex
 	servicePids        map[string]map[int]string // Map of plugin -> (map of pid -> service)
@@ -478,6 +480,15 @@ func New(
 		a.Context.eventSender = newVortexEventSender(a.Context, cfg.License, a.userAgent, a.httpClient, a.provideIDs, localEntityMap)
 	} else {
 		a.Context.eventSender = newMetricsIngestSender(a.Context, cfg.License, a.userAgent, a.httpClient, cfg.ConnectEnabled)
+	}
+
+	if cfg.LocalMetricsEnabled {
+		ctx.localMetrics = localmetrics.New()
+		go func() {
+			if err := ctx.localMetrics.Serve(ctx.Ctx, cfg.LocalMetricsAddress, cfg.LocalMetricsTokenFile); err != nil {
+				alog.WithError(err).Warn("local metrics API unavailable")
+			}
+		}()
 	}
 
 	return a, nil
@@ -1180,6 +1191,15 @@ func (c *context) SendData(data types.PluginOutput) {
 
 func (c *context) ActiveEntitiesChannel() chan string {
 	return c.activeEntities
+}
+
+// Only mirror native samples. Integration events may use the same eventType.
+func (c *context) mirrorMetric(event sample.Event, data []byte) {
+	if c.localMetrics != nil {
+		if _, ok := event.(interface{ NativeMetric() }); ok {
+			c.localMetrics.Offer(data)
+		}
+	}
 }
 
 func (c *context) SendEvent(event sample.Event, entityKey entity.Key) {

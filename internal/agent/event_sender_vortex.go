@@ -209,6 +209,7 @@ func (s *vortexEventSender) QueueEvent(event sample.Event, key entity.Key) (err 
 
 	select {
 	case s.eventQueue <- newEventData(key, edata, agentKey):
+		s.Context.mirrorMetric(event, edata)
 	default:
 		err = fmt.Errorf("cannot queue event: full queue, ev: %s", key)
 	}

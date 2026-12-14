@@ -61,6 +61,9 @@ type BaseSample struct {
 	HasDelta                bool     `json:"-"`
 }
 
+// NativeMetric marks samples eligible for the local metrics API.
+func (*BaseSample) NativeMetric() {}
+
 type PartitionStat struct {
 	Device     string `json:"device"`
 	Mountpoint string `json:"mountpoint"`

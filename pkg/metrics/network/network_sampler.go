@@ -44,6 +44,9 @@ type NetworkSample struct {
 	TransmitDroppedPerSec *float64 `json:"transmitDroppedPerSecond,omitempty"`
 }
 
+// NativeMetric marks samples eligible for the local metrics API.
+func (*NetworkSample) NativeMetric() {}
+
 func NewNetworkSampler(context agent.AgentContext) *NetworkSampler {
 	samplerIntervalSec := config.FREQ_INTERVAL_FLOOR_NETWORK_METRICS
 	if context != nil {

@@ -196,6 +196,7 @@ func (sender *metricsIngestSender) QueueEvent(event sample.Event, key entity.Key
 
 	select {
 	case sender.eventQueue <- queuedEvent:
+		sender.Context.mirrorMetric(event, edata)
 		return nil
 	default:
 		return fmt.Errorf("could not queue event: queue is full")

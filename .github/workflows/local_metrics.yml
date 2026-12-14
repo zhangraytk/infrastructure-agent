@@ -1,0 +1,27 @@
+name: Local metrics Linux
+on:
+  push:
+    branches: [feat/local-metrics-api]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Format check
+        run: |
+          gofmt -w internal/localmetrics internal/agent/*local_metrics*.go pkg/config/config.go internal/agent/agent.go 2>/dev/null || true
+          git diff > /tmp/format.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: format
+          path: /tmp/format.patch
+      - run: go test -race ./internal/localmetrics
+      - run: go test -race ./internal/agent -run 'TestLocalMetrics|TestVortexEventSender_QueueEvent'
+      - run: go test ./internal/agent ./internal/localmetrics -run 'TestLocalMetrics' -bench 'Benchmark(LocalMetrics|Update|Offer)' -benchmem -count=3 -v
+      - run: go build -o /tmp/newrelic-infra ./cmd/newrelic-infra

@@ -1017,6 +1017,11 @@ type Config struct {
 	// Public: Yes
 	TCPServerPort int `yaml:"tcp_server_port" envconfig:"tcp_server_port"`
 
+	// Local metrics are served separately from diagnostics and ingest.
+	LocalMetricsEnabled bool `yaml:"local_metrics_enabled" envconfig:"local_metrics_enabled"`
+	LocalMetricsAddress string `yaml:"local_metrics_address" envconfig:"local_metrics_address" public:"false"`
+	LocalMetricsTokenFile string `yaml:"local_metrics_token_file" envconfig:"local_metrics_token_file" public:"false"`
+
 	// StatusServerEnabled will listen into TCP port (status_server_port) to serve status requests.
 	// Default: False
 	// Public: Yes

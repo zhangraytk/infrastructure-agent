@@ -33,6 +33,9 @@ type SystemSample struct {
 	HostID string `json:"host.id,omitempty"`
 }
 
+// NativeMetric marks samples eligible for the local metrics API.
+func (*SystemSample) NativeMetric() {}
+
 type SystemSampler struct {
 	CpuMonitor     *CPUMonitor
 	DiskMonitor    *DiskMonitor
