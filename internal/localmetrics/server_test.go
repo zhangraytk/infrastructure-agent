@@ -14,10 +14,15 @@ import (
 
 func TestServerAccess(t *testing.T) {
 	c := New()
-	if c.Serve(t.Context(), &config.Config{LocalMetricsAddress: "0.0.0.0:18083"}) == nil { //nolint:exhaustruct
+	lanConfig := config.NewConfig()
+	lanConfig.LocalMetricsAddress = "0.0.0.0:18083"
+	if c.Serve(t.Context(), lanConfig) == nil {
 		t.Fatal("missing LAN token accepted")
 	}
-	if c.Serve(t.Context(), &config.Config{StatusServerEnabled: true, StatusServerPort: 18083}) == nil { //nolint:exhaustruct
+	statusConfig := config.NewConfig()
+	statusConfig.StatusServerEnabled = true
+	statusConfig.StatusServerPort = 18083
+	if c.Serve(t.Context(), statusConfig) == nil {
 		t.Fatal("status port occupied")
 	}
 	file := t.TempDir() + "/token"

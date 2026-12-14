@@ -31,11 +31,11 @@ const (
 )
 
 var (
-	errServerStopped   = errors.New("local metrics server stopped unexpectedly")
-	errPortReserved    = errors.New("local metrics port reserved by another agent server")
-	errTokenRequired   = errors.New("local metrics requires a token outside loopback")
-	errInvalidToken    = errors.New("invalid local metrics token file")
-	errInvalidAddress  = errors.New("local metrics requires IP:port")
+	errServerStopped  = errors.New("local metrics server stopped unexpectedly")
+	errPortReserved   = errors.New("local metrics port reserved by another agent server")
+	errTokenRequired  = errors.New("local metrics requires a token outside loopback")
+	errInvalidToken   = errors.New("invalid local metrics token file")
+	errInvalidAddress = errors.New("local metrics requires IP:port")
 )
 
 func readToken(file string) (string, error) {
@@ -49,6 +49,7 @@ func readToken(file string) (string, error) {
 	defer f.Close()
 	b, err := io.ReadAll(io.LimitReader(f, 1025))
 	token := strings.TrimSpace(string(b))
+
 	if err != nil || len(b) > maxTokenFileSize || len(token) < 32 || strings.ContainsAny(token, " \r\n\t") {
 		return "", errInvalidToken
 	}
