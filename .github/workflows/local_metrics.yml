@@ -1,10 +1,21 @@
-name: Local metrics Linux
+name: Local metrics cross-platform
 on:
   push:
     branches: [feat/local-metrics-api]
 permissions:
   contents: read
 jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test ./internal/localmetrics ./internal/agent -run 'TestLocalMetrics|TestVortexEventSender_QueueEvent' -count=1
+      - run: go test ./test/core -run '^Test(System|Network|Storage)Sample$' -timeout 90s
+      - run: go build -o "$env:RUNNER_TEMP/newrelic-infra.exe" ./cmd/newrelic-infra
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
