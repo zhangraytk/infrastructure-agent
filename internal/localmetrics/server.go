@@ -22,6 +22,22 @@ import (
 
 const path = "/v1/metrics/latest"
 
+const (
+	readTimeout      = 3 * time.Second
+	writeTimeout     = 5 * time.Second
+	idleTimeout      = 5 * time.Second
+	maxHeaderBytes   = 8192
+	maxTokenFileSize = 1024
+)
+
+var (
+	errServerStopped   = errors.New("local metrics server stopped unexpectedly")
+	errPortReserved    = errors.New("local metrics port reserved by another agent server")
+	errTokenRequired   = errors.New("local metrics requires a token outside loopback")
+	errInvalidToken    = errors.New("invalid local metrics token file")
+	errInvalidAddress  = errors.New("local metrics requires IP:port")
+)
+
 func readToken(file string) (string, error) {
 	if file == "" {
 		return "", nil
@@ -33,16 +49,16 @@ func readToken(file string) (string, error) {
 	defer f.Close()
 	b, err := io.ReadAll(io.LimitReader(f, 1025))
 	token := strings.TrimSpace(string(b))
-	if err != nil || len(b) > 1024 || len(token) < 32 || strings.ContainsAny(token, " \r\n\t") {
-		return "", errors.New("invalid local metrics token file")
+	if err != nil || len(b) > maxTokenFileSize || len(token) < 32 || strings.ContainsAny(token, " \r\n\t") {
+		return "", errInvalidToken
 	}
 	return token, nil
 }
 
-func (c *Cache) Serve(ctx context.Context, cfg *config.Config) (err error) {
+func (c *Cache) Serve(ctx context.Context, cfg *config.Config) (err error) { //nolint:cyclop
 	defer func() {
 		if recover() != nil {
-			err = errors.New("local metrics server stopped unexpectedly")
+			err = errServerStopped
 		}
 	}()
 	address := cfg.LocalMetricsAddress
@@ -51,21 +67,21 @@ func (c *Cache) Serve(ctx context.Context, cfg *config.Config) (err error) {
 	}
 	addr, err := netip.ParseAddrPort(address)
 	if err != nil || addr.Port() == 0 {
-		return errors.New("local metrics requires IP:port")
+		return errInvalidAddress
 	}
 	// These servers may start later. Never take their configured port.
 	port := int(addr.Port())
 	if (cfg.StatusServerEnabled && port == cfg.StatusServerPort) ||
 		(cfg.HTTPServerEnabled && port == cfg.HTTPServerPort) ||
 		(cfg.TCPServerEnabled && port == cfg.TCPServerPort) {
-		return errors.New("local metrics port reserved by another agent server")
+		return errPortReserved
 	}
 	token, err := readToken(cfg.LocalMetricsTokenFile)
 	if err != nil {
 		return err
 	}
 	if token == "" && !addr.Addr().IsLoopback() {
-		return errors.New("local metrics requires a token outside loopback")
+		return errTokenRequired
 	}
 	ln, err := net.Listen("tcp", addr.String())
 	if err != nil {
@@ -79,10 +95,10 @@ func (c *Cache) serve(ctx context.Context, ln net.Listener, token string) error 
 	defer cancel()
 	srv := &http.Server{
 		Handler:        c.handler(token),
-		ReadTimeout:    3 * time.Second,
-		WriteTimeout:   5 * time.Second,
-		IdleTimeout:    5 * time.Second,
-		MaxHeaderBytes: 8192,
+		ReadTimeout:    readTimeout,
+		WriteTimeout:   writeTimeout,
+		IdleTimeout:    idleTimeout,
+		MaxHeaderBytes: maxHeaderBytes,
 	}
 	go c.Run(ctx)
 	stop := context.AfterFunc(ctx, func() { _ = srv.Close() })

@@ -14,10 +14,10 @@ import (
 
 func TestServerAccess(t *testing.T) {
 	c := New()
-	if c.Serve(t.Context(), &config.Config{LocalMetricsAddress: "0.0.0.0:18083"}) == nil {
+	if c.Serve(t.Context(), &config.Config{LocalMetricsAddress: "0.0.0.0:18083"}) == nil { //nolint:exhaustruct
 		t.Fatal("missing LAN token accepted")
 	}
-	if c.Serve(t.Context(), &config.Config{StatusServerEnabled: true, StatusServerPort: 18083}) == nil {
+	if c.Serve(t.Context(), &config.Config{StatusServerEnabled: true, StatusServerPort: 18083}) == nil { //nolint:exhaustruct
 		t.Fatal("status port occupied")
 	}
 	file := t.TempDir() + "/token"
@@ -52,15 +52,20 @@ func TestServerAccess(t *testing.T) {
 }
 
 func TestLocalMetricsConfigPrivate(t *testing.T) {
+	t.Parallel()
+
 	cfg := config.NewConfig()
+
 	if cfg.LocalMetricsEnabled {
 		t.Fatal("local metrics enabled by default")
 	}
 	cfg.LocalMetricsEnabled = true
+
 	fields, err := cfg.PublicFields()
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	for key := range fields {
 		if strings.HasPrefix(key, "local_metrics_") {
 			t.Fatal("local configuration included in inventory", key)
