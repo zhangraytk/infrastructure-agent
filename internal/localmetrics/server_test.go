@@ -14,15 +14,12 @@ import (
 
 func TestServerAccess(t *testing.T) {
 	c := New()
-	lanConfig := config.NewConfig()
-	lanConfig.LocalMetricsAddress = "0.0.0.0:18083"
-	if c.Serve(t.Context(), lanConfig) == nil {
+	lanErr := c.Serve(t.Context(), localTestConfig("0.0.0.0:18083", false))
+	if lanErr == nil {
 		t.Fatal("missing LAN token accepted")
 	}
-	statusConfig := config.NewConfig()
-	statusConfig.StatusServerEnabled = true
-	statusConfig.StatusServerPort = 18083
-	if c.Serve(t.Context(), statusConfig) == nil {
+	statusErr := c.Serve(t.Context(), localTestConfig("", true))
+	if statusErr == nil {
 		t.Fatal("status port occupied")
 	}
 	file := t.TempDir() + "/token"
@@ -54,6 +51,14 @@ func TestServerAccess(t *testing.T) {
 			t.Fatal(w.Code, w.Body.String())
 		}
 	}
+}
+
+func localTestConfig(address string, statusEnabled bool) *config.Config {
+	cfg := config.NewConfig()
+	cfg.LocalMetricsAddress = address
+	cfg.StatusServerEnabled = statusEnabled
+	cfg.StatusServerPort = 18083
+	return cfg
 }
 
 func TestLocalMetricsConfigPrivate(t *testing.T) {
